@@ -99,3 +99,6 @@ Parquet files using the DuckDB C library and cover NULLs, empty results,
 filtering, identifier and value quoting, joins, grouping, sorting, limits and
 representative schema and decoding failures; the DuckDB CLI is not required.
 CI also runs the README query example from a separate consuming Lake project.
+
+See the [v0.1.0 release plan](docs/release-plan-0.1.0.md) for the release
+scope and remaining checklist.
