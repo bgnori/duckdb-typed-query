@@ -94,6 +94,14 @@ This is an experimental, intentionally limited API, not a general SQL builder.
 
 ## Development
 
+For a reproducible development environment, install Docker and the VS Code Dev
+Containers extension, then use **Dev Containers: Reopen in Container**. The
+container installs the Lean toolchain from `lean-toolchain`, the Lean VS Code
+extension, a C compiler, and the same DuckDB 1.4.4 library used in CI. The
+container currently targets Linux amd64; other hosts need amd64 emulation.
+Rebuild the container after changing `lean-toolchain` or the container
+configuration.
+
 Run `lake build` and `lake test`. The integration tests create temporary
 Parquet files using the DuckDB C library and cover NULLs, empty results,
 filtering, identifier and value quoting, joins, grouping, sorting, limits and
