@@ -1,17 +1,18 @@
 # duckdb-typed-query
 
 A Lean 4 typed query builder for local Parquet files executed by DuckDB. Queries
-describe their input and output schemas in Lean; execution validates the input
-columns, result types and values. The supported operations include filtering,
-projection, inner joins, single-key grouping, sorting and limiting. Results are
-materialized in memory.
+describe their input and output schemas in Lean; execution validates required
+input columns, result columns and values. The supported operations include
+filtering, projection, inner joins, single-key grouping, sorting and limiting.
+Results are materialized in memory.
 
 ## Requirements and installation
 
-Use the Lean version in `lean-toolchain` and the DuckDB 1.4.4 C library and
-header (`/usr/local/lib/libduckdb.so` and `/usr/local/include/duckdb.h`). Ensure
-the dynamic loader can find the library, for example by running `ldconfig`
-after installation. The included Lake configuration links `/usr/local/lib`.
+Use Lean 4.35.0 (the version in `lean-toolchain`) and the DuckDB 1.4.4 C
+library and header (`/usr/local/lib/libduckdb.so` and
+`/usr/local/include/duckdb.h`). Ensure the dynamic loader can find the library,
+for example by running `ldconfig` after installation. The included Lake
+configuration links `/usr/local/lib`.
 
 In a Lean project's `lakefile.lean`, pin a revision:
 
@@ -43,10 +44,58 @@ The file must have nullable `city : VARCHAR` and `amount : INTEGER` columns.
 `DuckDBTypedQuery.QueryBuilder.TextRecords` contains a further example.
 The `LeanWebStudy.*` namespaces are retained for compatibility with the
 original application; module imports use the `DuckDBTypedQuery` prefix.
-Failures in input inspection, query execution or result validation are
-reported as IO errors. This is an experimental API, not a general SQL builder.
+
+## Supported contract
+
+The API is deliberately narrower than SQL. It accepts local Parquet inputs and
+the following DuckDB logical types:
+
+| DuckDB type | Lean scalar type | Notes |
+| --- | --- | --- |
+| `BOOLEAN` | `Bool` | |
+| `INTEGER` | `Int` | Filter parameters and decoded values are checked against signed 32-bit range. |
+| `BIGINT` | `Int` | Filter parameters and decoded values are checked against signed 64-bit range. |
+| `VARCHAR` | `String` | |
+
+Other DuckDB types are not supported in query results. Input schemas list the
+columns used by the query; each declared input field must be nullable because
+the current Parquet schema inspection does not establish a non-null
+constraint. Input column order is ignored, names must match exactly (with
+case-insensitive ambiguity detection), and additional input columns are
+allowed. Declared input nullability does not assert that the file contains a
+NULL or that it does not.
+
+Output fields are checked in order by exact name and type, including for empty
+results. A nullable output field is represented as `Option`; a NULL in a
+non-nullable output field is an error. Query values and file paths are bound as
+parameters, and identifiers are quoted. Query and file-path strings containing
+NUL bytes are rejected.
+
+| Operation | Semantics |
+| --- | --- |
+| Filter | DuckDB comparison semantics apply. A predicate evaluating to NULL is excluded by `WHERE`. |
+| Inner join | Equality semantics apply; NULL join keys do not match. |
+| Grouping | One key is supported; NULL keys form a group. `count(*)` counts rows, while `sum` ignores NULLs and returns NULL for an all-NULL group. |
+| Sum | The supported sum input is nullable `INTEGER`; its aggregate is cast to nullable `BIGINT`. A DuckDB cast/execution error is reported if the result cannot fit. |
+| Sort | Explicit keys only; NULLs are last in both directions. String keys use binary collation. Equal keys have no additional stable-order guarantee. |
+| Limit | A non-negative `Nat` count; zero yields no rows. |
+
+Queries validate each source's required names and exact logical types before
+execution, then validate result names, types, widths and values. Failures are
+reported as `IO` errors with an invalid-query, invalid-result-schema,
+input-inspection, input-schema, query-execution or result-validation context.
+An empty result is a successful result, not an error. Source inspection and
+query execution are separate reads: callers must not modify input files during
+an `execute` call; the library does not promise a cross-read snapshot. Results
+are fully materialized in memory, with no streaming, timeout or cancellation
+API.
+
+This is an experimental, intentionally limited API, not a general SQL builder.
 
 ## Development
 
 Run `lake build` and `lake test`. The integration tests create temporary
-Parquet files using the DuckDB C library; the DuckDB CLI is not required.
+Parquet files using the DuckDB C library and cover NULLs, empty results,
+filtering, identifier and value quoting, joins, grouping, sorting, limits and
+representative schema and decoding failures; the DuckDB CLI is not required.
+CI also runs the README query example from a separate consuming Lake project.

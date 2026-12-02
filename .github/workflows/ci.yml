@@ -19,5 +19,9 @@ jobs:
           sudo install -m 0644 /tmp/libduckdb/duckdb.h /usr/local/include/duckdb.h
           sudo ldconfig
       - uses: leanprover/lean-action@v1
+      - name: Build and test library
+        run: |
+          lake build
+          lake test
       - name: Test downstream executable
         run: cd tests/consumer && lake update && lake exe consumer
