@@ -1,1 +1,3 @@
 .lake/
+/tests/consumer/lake-manifest.json
+/tests/consumer/lean-toolchain

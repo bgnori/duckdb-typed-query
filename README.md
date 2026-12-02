@@ -16,11 +16,16 @@ after installation. The included Lake configuration links `/usr/local/lib`.
 In a Lean project's `lakefile.lean`, pin a revision:
 
 ```lean
+package myProject where
+  moreLinkArgs := #["-L", "/usr/local/lib", "-lduckdb"]
+
 require «duckdb-typed-query» from git
   "https://github.com/bgnori/duckdb-typed-query" @ "<commit>"
 ```
 
-Run `lake update`, then `lake build` and `lake test`.
+Lake does not propagate package link arguments to downstream executables, so
+the consuming package must supply these arguments even though this library
+also declares them. Run `lake update`, then `lake build`.
 
 ## Example
 
