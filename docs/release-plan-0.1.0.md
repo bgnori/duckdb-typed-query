@@ -2,6 +2,9 @@
 
 [Project README](../README.md)
 
+The design decisions and earlier alternatives are preserved in the
+[design history archive](history/README.md).
+
 ## Goal
 
 Publish `v0.1.0` as a reproducible Lean library with a clearly documented

@@ -101,4 +101,5 @@ representative schema and decoding failures; the DuckDB CLI is not required.
 CI also runs the README query example from a separate consuming Lake project.
 
 See the [v0.1.0 release plan](docs/release-plan-0.1.0.md) for the release
-scope and remaining checklist.
+scope and remaining checklist. The [design history archive](docs/history/README.md)
+records how the implementation evolved from the earlier Dataset experiments.
